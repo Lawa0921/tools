@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>你的時間估多準？</title>
+<style>
+:root{
+  --bg:#0f172a; --bg2:#0b1224; --panel:#131d36; --panel2:#18264a;
+  --line:#2c3d69; --cyan:#22d3ee; --cyan-d:#0e7490; --purple:#a78bfa; --purple-d:#6d4fd6;
+  --gold:#FFD700; --gold-d:#8a6a00; --text:#e5e9f2; --mute:#9aa8c2; --warn:#fb7185;
+  --mono:ui-monospace,"Cascadia Mono","SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+}
+*{box-sizing:border-box}
+html{color-scheme:dark;-webkit-text-size-adjust:100%}
+body{
+  margin:0;min-height:100vh;color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.65;
+  background-color:var(--bg);
+  background-image:
+    radial-gradient(ellipse at 50% -10%,rgba(167,139,250,.16),transparent 60%),
+    linear-gradient(rgba(34,211,238,.07) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(34,211,238,.07) 1px,transparent 1px);
+  background-size:auto,24px 24px,24px 24px;
+}
+.wrap{max-width:1040px;margin:0 auto;padding:24px 16px 40px}
+.mono{font-family:var(--mono)}
+
+/* ---------- pixel panel ---------- */
+.px{
+  --bc:var(--line);
+  position:relative;margin:4px;background:var(--panel);
+  box-shadow:0 -4px 0 0 var(--bc),0 4px 0 0 var(--bc),-4px 0 0 0 var(--bc),4px 0 0 0 var(--bc),
+             7px 7px 0 2px rgba(0,0,0,.38);
+}
+.px.cy{--bc:var(--cyan-d)}
+.px.pu{--bc:var(--purple-d)}
+.panel{padding:18px 16px}
+
+/* ---------- header ---------- */
+header{text-align:center;padding:8px 0 20px}
+.kicker{display:inline-block;font:700 12px/1 var(--mono);letter-spacing:.18em;color:var(--cyan);
+  border:2px solid var(--cyan-d);padding:6px 10px;margin-bottom:14px;background:rgba(34,211,238,.08)}
+h1{margin:0;font-size:clamp(30px,9vw,46px);line-height:1.15;color:var(--gold);letter-spacing:.04em;
+  text-shadow:3px 3px 0 var(--gold-d),6px 6px 0 rgba(0,0,0,.35)}
+.sub{margin:12px 0 0;color:var(--mute);font-size:15px}
+
+/* ---------- intro ---------- */
+.intro{display:grid;gap:14px}
+.facts{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.facts li{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}
+.tag{font:700 12px/1 var(--mono);letter-spacing:.06em;padding:5px 7px;color:#0f172a;background:var(--purple);white-space:nowrap;margin-top:5px}
+.tag.c{background:var(--cyan)} .tag.g{background:var(--gold)}
+.facts b{color:var(--gold)}
+.cmp{display:grid;gap:8px;margin-top:2px}
+.cmp-row{display:grid;grid-template-columns:5.2em 1fr;gap:10px;align-items:center;font-size:14px}
+.cmp-row .lbl{color:var(--mute)}
+.cmp-bar{height:22px;position:relative;background:var(--bg2);box-shadow:0 0 0 2px var(--line)}
+.cmp-bar i{display:block;height:100%;font:700 12px/22px var(--mono);padding-left:8px;color:#0f172a;white-space:nowrap}
+.cmp-bar.a i{background:var(--cyan)} .cmp-bar.b i{background:var(--purple)}
+.src{margin:0;font-size:12px;line-height:1.55;color:var(--mute);border-top:2px dashed var(--line);padding-top:10px}
+
+/* ---------- layout ---------- */
+.grid{display:grid;gap:22px;margin-top:22px}
+.col{display:grid;gap:22px;align-content:start}
+@media (min-width:900px){
+  .grid{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:30px;align-items:start}
+  .sticky{position:sticky;top:12px}
+}
+
+/* ---------- step ---------- */
+.step-h{display:flex;align-items:center;gap:10px;margin:0 0 6px}
+.step-n{font:700 13px/1 var(--mono);color:#0f172a;background:var(--gold);padding:6px 8px;letter-spacing:.06em}
+.step-h h2{margin:0;font-size:20px;line-height:1.3;color:var(--text)}
+.desc{margin:0 0 14px;color:var(--mute);font-size:14.5px}
+.tools{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 -4px 14px}
+.unit-wrap{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
+.seg{display:flex}
+.seg button{font:inherit;font-weight:700;min-height:44px;min-width:64px;padding:0 12px;border:2px solid var(--line);background:var(--bg2);color:var(--mute);cursor:pointer;border-radius:0}
+.seg button+button{border-left:0}
+.seg button[aria-pressed="true"]{background:var(--cyan);color:#0f172a;border-color:var(--cyan)}
+
+/* ---------- buttons ---------- */
+.btn{
+  --bg-b:var(--cyan);--bc:var(--cyan-d);--fg:#0f172a;
+  font:inherit;font-weight:700;font-size:16px;min-height:48px;padding:0 18px;border:0;border-radius:0;cursor:pointer;
+  color:var(--fg);background:var(--bg-b);margin:4px;position:relative;
+  box-shadow:0 -4px 0 0 var(--bc),0 4px 0 0 var(--bc),-4px 0 0 0 var(--bc),4px 0 0 0 var(--bc),inset 0 -4px 0 rgba(0,0,0,.22);
+}
+.btn:hover{filter:brightness(1.08)}
+.btn:active{transform:translateY(2px);box-shadow:0 -4px 0 0 var(--bc),0 4px 0 0 var(--bc),-4px 0 0 0 var(--bc),4px 0 0 0 var(--bc)}
+.btn.gold{--bg-b:var(--gold);--bc:var(--gold-d)}
+.btn.ghost{--bg-b:var(--bg2);--bc:var(--line);--fg:var(--text)}
+.btn.wide{width:calc(100% - 8px)}
+:is(button,input,select):focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+
+/* ---------- records ---------- */
+.recs{display:grid;gap:16px}
+.rec{padding:12px;background:var(--panel2);box-shadow:0 0 0 2px var(--line)}
+.rec-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.rec-top .tag{margin:0}
+.ratio{font:700 15px/1 var(--mono);color:var(--mute)}
+.ratio.ok{color:var(--gold)}
+input[type=text],input[type=number]{
+  width:100%;min-width:0;min-height:48px;padding:8px 10px;border:2px solid var(--line);border-radius:0;
+  background:var(--bg2);color:var(--text);font:inherit;font-size:16px
+}
+input::placeholder{color:#6b7a99}
+input[type=number]{font-family:var(--mono);font-weight:700;font-size:18px;-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.pair label,.new-est label{display:block;font-size:13.5px;color:var(--mute)}
+.num{display:flex;align-items:center;gap:6px;margin-top:4px}
+.num .u{font-weight:700;color:var(--text);min-width:2.2em;font-size:15px}
+.hint{margin:10px 0 0;font-size:14px;color:var(--warn)}
+.hint:empty{display:none}
+.hint.ok{color:var(--mute)}
+.new-est{display:grid;gap:12px}
+
+/* ---------- result card ---------- */
+.card{
+  --bc:var(--gold);
+  background:linear-gradient(180deg,#17224a 0%,#111a36 100%);
+  box-shadow:0 -4px 0 0 var(--gold),0 4px 0 0 var(--gold),-4px 0 0 0 var(--gold),4px 0 0 0 var(--gold),
+    inset 0 0 0 4px #0f172a,inset 0 0 0 6px rgba(255,215,0,.45),7px 7px 0 2px rgba(0,0,0,.45);
+  padding:20px 20px 14px;
+}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:-6px -6px 14px;padding:6px 10px;
+  background:var(--gold);color:#0f172a;font:700 12px/1.3 var(--mono);letter-spacing:.1em}
+.rank{margin:0;font-size:clamp(22px,6.4vw,28px);line-height:1.25;font-weight:800;color:var(--gold);text-shadow:2px 2px 0 var(--gold-d)}
+.one{margin:6px 0 16px;color:var(--text);font-size:15px}
+.stat{margin:0 0 12px}
+.stat-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:5px;font-size:14px}
+.stat-h .k{font-weight:700}
+.stat-h .k small{font:700 11px var(--mono);color:var(--mute);letter-spacing:.1em;margin-left:6px}
+.stat-h .v{font:700 16px var(--mono)}
+.stat.acc .v{color:var(--cyan)} .stat.opt .v{color:var(--purple)}
+.bar{display:flex;gap:2px;padding:3px;background:var(--bg2);box-shadow:0 0 0 2px var(--line)}
+.bar i{flex:1;height:14px;background:#1d2a4d}
+.bar.acc i.on{background:var(--cyan);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.35)}
+.bar.opt i.on{background:var(--purple);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.3)}
+.sep{border:0;border-top:2px dashed var(--line);margin:12px 0}
+.mult{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.mult .k{font-weight:700;font-size:14px}
+.mult .val{font:800 clamp(34px,10vw,44px)/1 var(--mono);color:var(--cyan);text-shadow:2px 2px 0 var(--cyan-d)}
+.note{margin:4px 0 0;font-size:12.5px;color:var(--mute);line-height:1.55}
+.task{margin:0;font-size:14px;color:var(--mute)}
+.task b{color:var(--text);overflow-wrap:anywhere}
+.lead{margin:10px 0 2px;font-size:15px;font-weight:700}
+.big{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:0;color:var(--gold);
+  text-shadow:3px 3px 0 var(--gold-d)}
+.big .n{font:800 clamp(44px,13vw,56px)/1.05 var(--mono);overflow-wrap:anywhere}
+.big .un{font:800 24px/1 var(--sans)}
+.range{margin:8px 0 0;font-size:15px}
+.range b{font-family:var(--mono);color:var(--purple);font-size:17px}
+.scale{margin:12px 2px 4px}
+.track{position:relative;height:26px;background:var(--bg2);box-shadow:0 0 0 2px var(--line)}
+.band{position:absolute;top:5px;bottom:5px;background:repeating-linear-gradient(90deg,var(--purple) 0 6px,#8a6fe8 6px 8px)}
+.mk{position:absolute;top:-5px;bottom:-5px;width:4px;margin-left:-2px}
+.mk.est{background:var(--cyan)}
+.mk.lk{background:var(--gold);width:6px;margin-left:-3px;box-shadow:0 0 0 2px #0f172a}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:12.5px;color:var(--mute)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;background:var(--c)}
+.card-foot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:10px;border-top:2px solid rgba(255,215,0,.35);
+  font:700 11.5px/1.4 var(--mono);color:var(--mute);letter-spacing:.06em}
+.empty{padding:26px 18px;text-align:center;color:var(--mute);border:2px dashed var(--line);background:rgba(11,18,36,.6)}
+.empty .q{display:block;font:800 52px/1 var(--mono);color:var(--gold-d);margin-bottom:8px}
+.shot-tip{margin:14px 6px 0;font-size:13px;color:var(--mute);text-align:center}
+[hidden]{display:none !important}
+
+/* ---------- tips ---------- */
+.tips-wrap{margin-top:30px}
+.tips-wrap h2{margin:0 0 14px;font-size:22px;color:var(--gold);text-shadow:2px 2px 0 var(--gold-d)}
+.tips{list-style:none;margin:0;padding:0;display:grid;gap:16px}
+@media (min-width:760px){.tips{grid-template-columns:1fr 1fr}}
+.tip{display:grid;grid-template-columns:auto 1fr;gap:12px;padding:14px;align-items:start}
+.tip .n{font:800 20px/1 var(--mono);color:#0f172a;background:var(--gold);width:36px;height:36px;display:grid;place-items:center}
+.tip h3{margin:0 0 2px;font-size:17px;color:var(--cyan)}
+.tip p{margin:0;font-size:15px;color:var(--text)}
+.tip em{font-style:normal;color:var(--gold);font-weight:700}
+.after{margin:18px 4px 0;color:var(--mute);font-size:14.5px}
+
+footer{margin-top:34px;text-align:center;color:var(--mute);font-size:13px}
+footer p{margin:2px 0}
+footer .brand{font:700 13px var(--mono);color:var(--text);letter-spacing:.04em}
+
+@media (max-width:360px){
+  input[type=number]{padding:8px 6px;font-size:16px}
+  .num{gap:4px}
+  .num .u{min-width:2em;font-size:14px}
+  .pair{gap:6px}
+}
+@media (max-width:420px){
+  .wrap{padding:18px 16px 32px}
+  .panel{padding:16px 12px}
+  .card{padding:20px 14px 14px}
+  .cmp-row{grid-template-columns:4.6em 1fr}
+  .unit-wrap{margin-left:4px}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto !important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <span class="kicker">SIDE QUEST</span>
+  <h1>你的時間估多準？</h1>
+  <p class="sub">用自己的紀錄，修正下一次的估時</p>
+</header>
+
+<section class="px cy panel intro" aria-labelledby="intro-h">
+  <h2 id="intro-h" style="position:absolute;left:-9999px">先看一個研究</h2>
+  <ul class="facts">
+    <li><span class="tag">現象</span><span>這叫「計畫謬誤」：估自己的事，腦中跑的永遠是最順利的劇本。</span></li>
+    <li><span class="tag c">證據</span><span>37 名大學生估畢業論文要 <b>33.9 天</b>，實際平均花了 <b>55.5 天</b>；只有約 <b>30%</b> 的人在自己估的時間內做完。</span></li>
+    <li><span class="tag g">解法</span><span>別問「這次要多久」，改看「以前類似的事實際花多久」。這招叫參考類別預測，下面一分鐘就能試。</span></li>
+  </ul>
+  <div class="cmp" aria-hidden="true">
+    <div class="cmp-row"><span class="lbl">他們估</span><div class="cmp-bar a"><i style="width:61%">33.9 天</i></div></div>
+    <div class="cmp-row"><span class="lbl">實際花</span><div class="cmp-bar b"><i style="width:100%">55.5 天</i></div></div>
+  </div>
+  <p class="src">出處：Buehler, R., Griffin, D., &amp; Ross, M. (1994). Exploring the "planning fallacy": Why people underestimate their task completion times. Journal of Personality and Social Psychology, 67(3), 366-381.（對象為正在做畢業論文的心理系學生，n = 37）</p>
+</section>
+
+<div class="grid">
+  <div class="col">
+
+    <section class="px panel" aria-labelledby="s1">
+      <div class="step-h"><span class="step-n">STEP 1</span><h2 id="s1">回想 3 件類似的事</h2></div>
+      <p class="desc">挑最近做過、跟接下來這件事有點像的。每件填「當初估多久」和「實際花多久」，至少 1 件，3 件最好。</p>
+
+      <div class="tools">
+        <button type="button" class="btn gold" id="sample">看範例</button>
+        <button type="button" class="btn ghost" id="clear">清空重填</button>
+        <div class="unit-wrap"><span>單位</span>
+          <div class="seg" role="group" aria-label="時間單位">
+            <button type="button" id="u-hour" data-unit="hour" aria-pressed="false">小時</button>
+            <button type="button" id="u-day" data-unit="day" aria-pressed="true">天</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="recs">
+        <div class="rec">
+          <div class="rec-top"><span class="tag">第 1 件</span><span class="ratio" id="r1">—</span></div>
+          <input type="text" id="n1" maxlength="24" placeholder="做了什麼事（可不填）" aria-label="第 1 件事的名稱" autocomplete="off">
+          <div class="pair">
+            <label>當初估<div class="num"><input type="number" id="e1" inputmode="decimal" min="0" step="any" placeholder="0" aria-label="第 1 件 當初估多久"><span class="u">天</span></div></label>
+            <label>實際花<div class="num"><input type="number" id="a1" inputmode="decimal" min="0" step="any" placeholder="0" aria-label="第 1 件 實際花多久"><span class="u">天</span></div></label>
+          </div>
+        </div>
+        <div class="rec">
+          <div class="rec-top"><span class="tag">第 2 件</span><span class="ratio" id="r2">—</span></div>
+          <input type="text" id="n2" maxlength="24" placeholder="做了什麼事（可不填）" aria-label="第 2 件事的名稱" autocomplete="off">
+          <div class="pair">
+            <label>當初估<div class="num"><input type="number" id="e2" inputmode="decimal" min="0" step="any" placeholder="0" aria-label="第 2 件 當初估多久"><span class="u">天</span></div></label>
+            <label>實際花<div class="num"><input type="number" id="a2" inputmode="decimal" min="0" step="any" placeholder="0" aria-label="第 2 件 實際花多久"><span class="u">天</span></div></label>
+          </div>
+        </div>
+        <div class="rec">
+          <div class="rec-top"><span class="tag">第 3 件</span><span class="ratio" id="r3">—</span></div>
+          <input type="text" id="n3" maxlength="24" placeholder="做了什麼事（可不填）" aria-label="第 3 件事的名稱" autocomplete="off">
+          <div class="pair">
+            <label>當初估<div class="num"><input type="number" id="e3" inputmode="decimal" min="0" step="any" placeholder="0" aria-label="第 3 件 當初估多久"><span class="u">天</span></div></label>
+            <label>實際花<div class="num"><input type="number" id="a3" inputmode="decimal" min="0" step="any" placeholder="0" aria-label="第 3 件 實際花多久"><span class="u">天</span></div></label>
+          </div>
+        </div>
+      </div>
+      <p class="hint" id="hint1" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="px panel" aria-labelledby="s2">
+      <div class="step-h"><span class="step-n">STEP 2</span><h2 id="s2">現在這件事你估多久？</h2></div>
+      <p class="desc">照你平常的直覺填，不用修飾。單位跟上面一樣。</p>
+      <div class="new-est">
+        <input type="text" id="nn" maxlength="24" placeholder="這件事是什麼（可不填）" aria-label="新任務的名稱" autocomplete="off">
+        <label>你直覺估<div class="num"><input type="number" id="ne" inputmode="decimal" min="0" step="any" placeholder="0" aria-label="新任務 你直覺估多久"><span class="u">天</span></div></label>
+      </div>
+      <p class="hint" id="hint2" role="status" aria-live="polite"></p>
+      <button type="button" class="btn gold wide" id="go">看我的估時卡</button>
+    </section>
+  </div>
+
+  <div class="col sticky">
+    <section aria-labelledby="card-h" id="result">
+      <h2 id="card-h" style="position:absolute;left:-9999px">你的估時角色卡</h2>
+
+      <div class="empty" id="empty">
+        <span class="q" aria-hidden="true">?</span>
+        填好至少 1 件過去的事，<br>這裡就會長出你的估時角色卡。<br>
+        <span style="font-size:13px">不想打字？按「看範例」。</span>
+      </div>
+
+      <article class="px card" id="card" hidden>
+        <div class="card-head"><span>ESTIMATE STATUS</span><span>估時角色卡</span></div>
+        <p class="rank" id="rank">—</p>
+        <p class="one" id="one">—</p>
+
+        <div class="stat acc">
+          <div class="stat-h"><span class="k">估時準度<small>ACC</small></span><span class="v" id="acc-v">—</span></div>
+          <div class="bar acc" id="acc-bar" aria-hidden="true"></div>
+        </div>
+        <div class="stat opt">
+          <div class="stat-h"><span class="k">超時率<small>OPT</small></span><span class="v" id="opt-v">—</span></div>
+          <div class="bar opt" id="opt-bar" aria-hidden="true"></div>
+        </div>
+        <p class="note">準度＝每件事「小÷大」的平均，100% 是估得剛好；超時率＝實際比估計久的件數。</p>
+
+        <hr class="sep">
+
+        <div class="mult">
+          <span class="k">個人倍率<br><span class="note" style="font-weight:400" id="mult-note">—</span></span>
+          <span class="val">&times;<span id="mult">—</span></span>
+        </div>
+        <p class="note">倍率＝實際&divide;估計，取中位數（排序後最中間那個），不會被一次離譜的經驗拉歪。</p>
+        <p class="note" id="ratios"></p>
+
+        <hr class="sep">
+
+        <div id="pred" hidden>
+          <p class="task">新任務：<b id="task-name">這件事</b>，你直覺估 <b><span id="task-est">—</span> <span class="u">天</span></b></p>
+          <p class="lead">依你自己的紀錄，比較可能是</p>
+          <p class="big"><span class="n" id="likely">—</span><span class="un u">天</span></p>
+          <p class="range">範圍 <b id="range-lo">—</b> ～ <b id="range-hi">—</b> <span class="u">天</span></p>
+          <div class="scale" aria-hidden="true">
+            <div class="track" id="track"><div class="band" id="band"></div><div class="mk est" id="mk-est"></div><div class="mk lk" id="mk-lk"></div></div>
+            <div class="legend">
+              <span style="--c:var(--cyan)">你估的</span>
+              <span style="--c:var(--gold)">比較可能</span>
+              <span style="--c:var(--purple)">範圍</span>
+            </div>
+          </div>
+          <p class="note" id="range-note">範圍用你這幾筆裡最小與最大的倍率算出來。</p>
+        </div>
+        <div id="pred-empty" class="note" hidden style="font-size:14px">
+          還差一步：在左邊「現在這件事你估多久？」填上你的直覺，這裡就會算出修正後的時間。
+        </div>
+
+        <div class="card-foot"><span>你的時間估多準？</span><span>SuperGalen</span></div>
+      </article>
+      <p class="shot-tip" id="shot-tip" hidden>想分享就直接截這張卡。</p>
+    </section>
+  </div>
+</div>
+
+<section class="tips-wrap" aria-labelledby="tips-h">
+  <h2 id="tips-h">下次估時就這樣做</h2>
+  <ol class="tips">
+    <li class="px cy tip"><span class="n">1</span><div><h3>先翻紀錄，再估</h3><p>不要先問自己「這次要多久」。先找最近 3 件類似的事，看它們<em>實際</em>花了多久，那才是起點。</p></div></li>
+    <li class="px cy tip"><span class="n">2</span><div><h3>拆成小步驟再加總</h3><p>把事情拆到每一步不超過半天，一步一步估再加起來。大塊的事最容易估少，因為你看不到中間會卡住的地方。</p></div></li>
+    <li class="px cy tip"><span class="n">3</span><div><h3>把等別人的時間算進去</h3><p>對方回覆、主管審核、廠商交件、等人借東西，這些不在你手上，別當成 0。每一段等待另外加上去。</p></div></li>
+    <li class="px cy tip"><span class="n">4</span><div><h3>給範圍，不要給單一數字</h3><p>估完乘上自己的倍率，再對別人說<em id="tip-range">「最少多少、最多多少」</em>。比起一個數字，範圍更誠實，也比較不會失約。</p></div></li>
+  </ol>
+  <p class="after">每做完一件事，花 30 秒記下「估多久／實際多久」。紀錄越多，你的倍率越準，比任何技巧都有用。</p>
+</section>
+
+<footer>
+  <p class="brand">SuperGalen 用 AI 做的小工具</p>
+  <p>你填的資料只存在這個瀏覽器，不會傳到任何地方。</p>
+</footer>
+
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var KEY = 'estimate-tool-v1';
+  var $ = function(s){ return document.querySelector(s); };
+  var CELLS = 20;
+
+  var SAMPLE = {
+    unit: 'day',
+    rows: [
+      {name:'做期末簡報', est:'2', act:'3'},
+      {name:'寫活動企劃書', est:'1', act:'2'},
+      {name:'整理報稅資料', est:'4', act:'5'}
+    ],
+    newName: '準備作品集', newEst: '3'
+  };
+
+  /* ---- 儲存（localStorage 可能不能用，一律 try/catch） ---- */
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(!raw) return null;
+      var o = JSON.parse(raw);
+      if(!o || !Array.isArray(o.rows)) return null;
+      return o;
+    }catch(e){ return null; }
+  }
+  function save(s){
+    try{ localStorage.setItem(KEY, JSON.stringify(s)); }catch(e){}
+  }
+
+  /* ---- 欄位存取 ---- */
+  var state = { unit:'day' };
+  function readForm(){
+    var rows = [];
+    for(var i=1;i<=3;i++){
+      rows.push({ name:$('#n'+i).value, est:$('#e'+i).value, act:$('#a'+i).value });
+    }
+    return { unit:state.unit, rows:rows, newName:$('#nn').value, newEst:$('#ne').value };
+  }
+  function writeForm(s){
+    state.unit = (s.unit === 'hour') ? 'hour' : 'day';
+    for(var i=1;i<=3;i++){
+      var r = (s.rows && s.rows[i-1]) || {};
+      $('#n'+i).value = r.name || '';
+      $('#e'+i).value = r.est || '';
+      $('#a'+i).value = r.act || '';
+    }
+    $('#nn').value = s.newName || '';
+    $('#ne').value = s.newEst || '';
+  }
+
+  /* ---- 數學 ---- */
+  function num(v){
+    if(v === '' || v == null) return null;
+    var x = parseFloat(String(v).replace(',', '.'));
+    return (isFinite(x) && x > 0 && x < 1e6) ? x : null;
+  }
+  function median(arr){
+    var s = arr.slice().sort(function(a,b){ return a-b; });
+    var n = s.length;
+    return (n % 2) ? s[(n-1)/2] : (s[n/2-1] + s[n/2]) / 2;
+  }
+  function fmt(x){
+    return String(parseFloat((Math.round(x * 100) / 100).toFixed(2)));
+  }
+
+  /* ---- 稱號 ---- */
+  function rankOf(m){
+    if(m < 0.9)  return '穩健守門人';
+    if(m < 1.15) return '神準預言家';
+    if(m < 1.6)  return '輕度樂觀冒險者';
+    if(m < 2.5)  return '重度樂觀冒險者';
+    return '計畫謬誤重災區';
+  }
+  function oneLiner(m){
+    if(m >= 1.05) return '你的事通常會多花約 ' + Math.round((m - 1) * 100) + '% 的時間（實際是估計的 ' + fmt(m) + ' 倍）。';
+    if(m <= 0.95) return '你通常估得比較保守，實際只用了估計的 ' + fmt(m) + ' 倍。';
+    return '你的估計和實際幾乎一樣，很少見。';
+  }
+
+  /* ---- 狀態條 ---- */
+  function buildBar(el){
+    var h = '';
+    for(var i=0;i<CELLS;i++) h += '<i></i>';
+    el.innerHTML = h;
+  }
+  function fillBar(el, frac){
+    var on = Math.max(0, Math.min(CELLS, Math.round(frac * CELLS)));
+    var kids = el.children;
+    for(var i=0;i<kids.length;i++){
+      kids[i].className = (i < on) ? 'on' : '';
+    }
+  }
+
+  /* ---- 渲染 ---- */
+  var lastValid = false;
+  function render(){
+    var s = readForm();
+    save(s);
+    var U = (s.unit === 'hour') ? '小時' : '天';
+
+    document.querySelectorAll('.u').forEach(function(el){ el.textContent = U; });
+    $('#u-hour').setAttribute('aria-pressed', String(s.unit === 'hour'));
+    $('#u-day').setAttribute('aria-pressed', String(s.unit === 'day'));
+
+    var recs = [], msgs = [], firstBad = null;
+    s.rows.forEach(function(r, i){
+      var e = num(r.est), a = num(r.act), rEl = $('#r' + (i+1));
+      if(e && a){
+        recs.push({ e:e, a:a, ratio:a/e });
+        rEl.textContent = '×' + fmt(a/e);
+        rEl.className = 'ratio ok';
+      }else{
+        rEl.textContent = '—';
+        rEl.className = 'ratio';
+        if(r.est !== '' || r.act !== ''){
+          msgs.push('第 ' + (i+1) + ' 件要「估」和「實際」都填上、而且大於 0，先不計入。');
+          if(!firstBad) firstBad = (r.est === '' || !e) ? '#e'+(i+1) : '#a'+(i+1);
+        }
+      }
+    });
+
+    var h1 = $('#hint1');
+    if(recs.length === 0){
+      msgs.push('至少要有 1 件完整紀錄才算得出來。');
+    }else if(recs.length < 3 && msgs.length === 0){
+      msgs.push('目前 ' + recs.length + ' 件。可以算，但再多回想幾件會更準。');
+    }
+    h1.textContent = msgs.join(' ');
+    h1.className = 'hint' + ((recs.length > 0 && msgs.length && !firstBad) ? ' ok' : '');
+
+    var ne = num(s.newEst);
+    var h2 = $('#hint2');
+    if(s.newEst !== '' && !ne){ h2.textContent = '估計要是大於 0 的數字。'; h2.className = 'hint'; }
+    else if(recs.length > 0 && !ne){ h2.textContent = '填上你對這件事的直覺，就會算出修正後的時間。'; h2.className = 'hint ok'; }
+    else { h2.textContent = ''; h2.className = 'hint'; }
+
+    var card = $('#card'), empty = $('#empty');
+    var valid = recs.length > 0;
+    lastValid = valid;
+    card.hidden = !valid;
+    empty.hidden = valid;
+    $('#shot-tip').hidden = !valid;
+
+    var tipRange = $('#tip-range');
+    if(!valid){
+      tipRange.textContent = '「最少多少、最多多少」';
+      return { valid:false, firstBad:firstBad, ne:ne };
+    }
+
+    var ratios = recs.map(function(r){ return r.ratio; });
+    var m = median(ratios), lo = Math.min.apply(null, ratios), hi = Math.max.apply(null, ratios);
+    var acc = recs.reduce(function(t, r){ return t + Math.min(r.e, r.a) / Math.max(r.e, r.a); }, 0) / recs.length;
+    var over = recs.filter(function(r){ return r.a > r.e; }).length;
+
+    $('#rank').textContent = rankOf(m);
+    $('#one').textContent = oneLiner(m);
+    $('#acc-v').textContent = Math.round(acc * 100) + '%';
+    fillBar($('#acc-bar'), acc);
+    $('#opt-v').textContent = over + ' / ' + recs.length + ' 件超時';
+    fillBar($('#opt-bar'), over / recs.length);
+    $('#mult').textContent = fmt(m);
+    $('#mult-note').textContent = recs.length + ' 件的中位數';
+    $('#ratios').textContent = '你的每件事倍率：' + ratios.map(function(r){ return '×' + fmt(r); }).join('、');
+
+    var pred = $('#pred'), pe = $('#pred-empty');
+    if(ne){
+      var likely = ne * m, plo = ne * lo, phi = ne * hi;
+      pred.hidden = false; pe.hidden = true;
+      $('#task-name').textContent = (s.newName || '').trim() || '這件事';
+      $('#task-est').textContent = fmt(ne);
+      $('#likely').textContent = fmt(likely);
+      $('#range-lo').textContent = fmt(plo);
+      $('#range-hi').textContent = fmt(phi);
+
+      var max = Math.max(ne, phi, likely) * 1.12;
+      var pct = function(v){ return Math.max(0, Math.min(100, v / max * 100)); };
+      var bl = pct(plo), bw = Math.max(2, pct(phi) - pct(plo));
+      $('#band').style.left = bl + '%';
+      $('#band').style.width = bw + '%';
+      $('#mk-est').style.left = pct(ne) + '%';
+      $('#mk-lk').style.left = pct(likely) + '%';
+
+      $('#range-note').textContent = (recs.length < 3)
+        ? '只有 ' + recs.length + ' 件紀錄，範圍很粗；補到 3 件會更準。'
+        : '範圍＝你這 ' + recs.length + ' 件裡最小（×' + fmt(lo) + '）到最大（×' + fmt(hi) + '）的倍率。';
+      tipRange.textContent = '「' + fmt(plo) + ' 到 ' + fmt(phi) + ' ' + U + '」';
+    }else{
+      pred.hidden = true; pe.hidden = false;
+      tipRange.textContent = '「最少多少、最多多少」';
+    }
+    return { valid:true, firstBad:firstBad, ne:ne };
+  }
+
+  /* ---- 事件 ---- */
+  function onInput(){ render(); }
+  ['n1','e1','a1','n2','e2','a2','n3','e3','a3','nn','ne'].forEach(function(id){
+    $('#'+id).addEventListener('input', onInput);
+  });
+  document.querySelectorAll('.seg button').forEach(function(b){
+    b.addEventListener('click', function(){
+      state.unit = b.getAttribute('data-unit');
+      render();
+    });
+  });
+  function scrollToCard(){
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    $('#result').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block:'start' });
+  }
+  $('#sample').addEventListener('click', function(){
+    writeForm(SAMPLE);
+    render();
+    scrollToCard();
+  });
+  $('#clear').addEventListener('click', function(){
+    writeForm({ unit: state.unit, rows:[], newName:'', newEst:'' });
+    render();
+    $('#e1').focus();
+  });
+  $('#go').addEventListener('click', function(){
+    var r = render();
+    if(!r.valid){
+      var t = r.firstBad ? $(r.firstBad) : $('#e1');
+      t.focus();
+      return;
+    }
+    if(!r.ne){ $('#ne').focus(); return; }
+    scrollToCard();
+  });
+
+  /* ---- 初始化 ---- */
+  buildBar($('#acc-bar'));
+  buildBar($('#opt-bar'));
+  var saved = load();
+  writeForm(saved || { unit:'day', rows:[], newName:'', newEst:'' });
+  render();
+})();
+</script>
+</body>
+</html>

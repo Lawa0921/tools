@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0f172a">
+<title>你現在在心流裡嗎？</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #131d38;
+    --panel-deep: #0b1226;
+    --ink: #e2e8f0;
+    --dim: #94a3b8;
+    --gold: #FFD700;
+    --cyan: #22d3ee;
+    --purple: #a78bfa;
+    --pink: #f472b6;
+    --line: #334155;
+    --zone: #FFD700;
+    --sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, "Courier New", monospace;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--ink);
+    font: 16px/1.65 var(--sans);
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(ellipse 80% 40% at 50% 0%, rgba(167, 139, 250, .18), transparent 70%),
+      linear-gradient(rgba(34, 211, 238, .055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(34, 211, 238, .055) 1px, transparent 1px);
+    background-size: auto, 28px 28px, 28px 28px;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 24px 16px 36px; }
+
+  /* 像素粗邊框：四邊外推 4px，四個角留缺口 */
+  .px {
+    --b: var(--line);
+    position: relative;
+    margin: 4px;
+    padding: 16px;
+    background: var(--panel);
+    box-shadow:
+      -4px 0 0 0 var(--b), 4px 0 0 0 var(--b),
+      0 -4px 0 0 var(--b), 0 4px 0 0 var(--b),
+      8px 10px 0 0 rgba(0, 0, 0, .38);
+  }
+
+  header { margin-bottom: 22px; }
+  .kicker {
+    font: 700 12px/1 var(--mono);
+    letter-spacing: .22em;
+    color: var(--cyan);
+    margin: 0 0 12px;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(28px, 9vw, 52px);
+    line-height: 1.15;
+    font-weight: 900;
+    color: var(--gold);
+    letter-spacing: .02em;
+    text-shadow: 3px 3px 0 #7a5c00, 0 0 18px rgba(255, 215, 0, .32);
+  }
+  .sub {
+    margin: 10px 0 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--purple);
+    letter-spacing: .06em;
+  }
+
+  .grid { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
+  .col { display: grid; gap: 28px; align-content: start; min-width: 0; }
+
+  h2 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: .12em;
+    color: var(--gold);
+  }
+  h2 small { font: 700 11px var(--mono); letter-spacing: .16em; color: var(--dim); margin-left: 8px; }
+
+  /* 開場 */
+  .intro { --b: var(--purple); }
+  .intro ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .intro li { position: relative; padding-left: 20px; font-size: 15px; }
+  .intro li::before {
+    content: ""; position: absolute; left: 0; top: .6em;
+    width: 8px; height: 8px; background: var(--cyan);
+    box-shadow: 2px 2px 0 rgba(0, 0, 0, .4);
+  }
+  .intro b { color: var(--gold); font-weight: 800; }
+  .intro .en { font-family: var(--mono); font-size: 13.5px; color: var(--cyan); }
+
+  /* 控制 */
+  .ctrl { --b: var(--cyan); display: grid; gap: 20px; }
+  .field label.lb, .field .lb {
+    display: block; font-size: 13px; font-weight: 800; letter-spacing: .1em;
+    color: var(--dim); margin-bottom: 6px;
+  }
+  input[type="text"] {
+    width: 100%; height: 46px; padding: 0 12px;
+    font: 16px var(--sans); color: var(--ink);
+    background: var(--panel-deep);
+    border: 3px solid var(--line); border-radius: 0; outline: none;
+  }
+  input[type="text"]::placeholder { color: #64748b; }
+  input[type="text"]:focus { border-color: var(--gold); }
+
+  .sl-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .sl-head label { font-size: 17px; font-weight: 800; color: var(--ink); }
+  .val {
+    min-width: 62px; text-align: center; padding: 2px 8px;
+    font: 800 20px/1.3 var(--mono); color: var(--gold);
+    background: var(--panel-deep); border: 3px solid var(--line);
+  }
+  .val i { font-style: normal; font-size: 12px; color: var(--dim); font-weight: 700; }
+  .sl-ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--dim); margin-top: 0; }
+
+  input[type="range"] {
+    --c: var(--cyan); --p: 50%;
+    -webkit-appearance: none; appearance: none;
+    display: block; width: 100%; height: 36px; margin: 2px 0; background: transparent; cursor: pointer;
+  }
+  input[type="range"].hard { --c: var(--pink); }
+  input[type="range"]:focus { outline: none; }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 14px; border: 3px solid var(--line);
+    background: linear-gradient(90deg, var(--c) var(--p), var(--panel-deep) var(--p));
+  }
+  input[type="range"]::-moz-range-track {
+    height: 8px; border: 3px solid var(--line); background: var(--panel-deep);
+  }
+  input[type="range"]::-moz-range-progress { height: 8px; background: var(--c); }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 24px; height: 32px; margin-top: -9px;
+    background: var(--gold); border: 3px solid #0f172a; border-radius: 0;
+    box-shadow: 0 0 0 3px var(--gold), 4px 4px 0 3px rgba(0, 0, 0, .4);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 18px; height: 26px;
+    background: var(--gold); border: 3px solid #0f172a; border-radius: 0;
+    box-shadow: 0 0 0 3px var(--gold);
+  }
+  input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--cyan), 0 0 0 6px #0f172a, 0 0 0 9px var(--cyan); }
+  input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(--cyan), 0 0 0 6px #0f172a; }
+
+  .presets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .presets span { font-size: 13px; color: var(--dim); margin-right: 2px; }
+  .chip {
+    font: 700 14px var(--sans); color: var(--ink); cursor: pointer;
+    padding: 6px 12px; background: var(--panel-deep);
+    border: 3px solid var(--line); border-radius: 0;
+    box-shadow: 3px 3px 0 rgba(0, 0, 0, .4);
+  }
+  .chip:hover { border-color: var(--purple); color: #fff; }
+  .chip:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 rgba(0, 0, 0, .4); }
+  .chip:focus-visible, input[type="text"]:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+
+  /* 狀態卡 */
+  .card { --b: var(--zone); padding: 14px 16px 16px; transition: box-shadow .2s; }
+  .card-head {
+    display: flex; justify-content: space-between; gap: 8px;
+    font: 700 11px/1 var(--mono); letter-spacing: .18em; color: var(--dim);
+    padding-bottom: 10px; margin-bottom: 12px; border-bottom: 3px dashed var(--line);
+  }
+  .card-head b { color: var(--zone); font-weight: 700; }
+  .task { display: flex; gap: 10px; align-items: center; margin: 0 0 12px; min-width: 0; }
+  .task .tag {
+    flex: none; font: 800 13px/1 var(--sans); letter-spacing: .08em;
+    padding: 6px 8px; color: #0f172a; background: var(--zone);
+  }
+  .task input { flex: 1; min-width: 0; height: 42px; font-size: 17px; font-weight: 800; }
+
+  .chartbox { min-width: 0; border: 3px solid var(--line); background: var(--panel-deep); }
+  canvas { display: block; width: 100%; }
+
+  .verdict { margin: 16px 0 14px; }
+  .zone-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+  .zone-name {
+    margin: 0; font-size: 34px; line-height: 1.2; font-weight: 900; color: var(--zone);
+    text-shadow: 3px 3px 0 rgba(0, 0, 0, .55), 0 0 16px color-mix(in srgb, var(--zone) 40%, transparent);
+  }
+  .zone-en { font: 700 12px var(--mono); letter-spacing: .2em; color: var(--dim); }
+  .verdict p { margin: 6px 0 0; }
+  #verdict { font-size: 16px; font-weight: 700; text-wrap: pretty; }
+  #note { font-size: 14px; color: var(--cyan); }
+
+  .bars { display: grid; gap: 8px; margin: 0 0 18px; padding: 12px; background: var(--panel-deep); border: 3px solid var(--line); }
+  .bar { display: grid; grid-template-columns: 38px 1fr 28px; align-items: center; gap: 8px; }
+  .bar .nm { font-size: 13px; font-weight: 800; color: var(--dim); }
+  .bar .num { font: 800 15px var(--mono); text-align: right; color: var(--ink); }
+  .seg { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+  .seg i { height: 14px; background: #1e293b; }
+  .seg.hp i.on { background: var(--pink); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .25); }
+  .seg.mp i.on { background: var(--cyan); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .25); }
+
+  .tips-title { margin-bottom: 10px; color: var(--zone); }
+  .tips { list-style: none; counter-reset: t; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .tips li {
+    counter-increment: t; position: relative; padding: 10px 12px 10px 50px;
+    background: var(--panel-deep); border-left: 4px solid var(--zone);
+  }
+  .tips li::before {
+    content: counter(t); position: absolute; left: 12px; top: 10px;
+    width: 26px; height: 26px; display: grid; place-items: center;
+    font: 800 15px var(--mono); color: #0f172a; background: var(--zone);
+  }
+  .tips b { display: block; font-size: 15px; color: var(--zone); letter-spacing: .04em; }
+  .tips span { display: block; font-size: 14.5px; color: var(--ink); text-wrap: pretty; }
+
+  .mark { margin: 14px 0 0; text-align: right; font: 700 11px var(--mono); letter-spacing: .12em; color: #64748b; }
+  .hint { margin: 14px 4px 0; font-size: 13px; color: var(--dim); }
+
+  /* 遊戲怎麼用 */
+  .game { --b: var(--purple); margin-top: 32px; }
+  .game .lead { margin: 0 0 14px; font-size: 15px; color: var(--ink); }
+  .quests { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); counter-reset: q; }
+  .quest { counter-increment: q; position: relative; padding: 12px 14px 12px 56px; background: var(--panel-deep); border: 3px solid var(--line); }
+  .quest::before {
+    content: counter(q, decimal-leading-zero); position: absolute; left: 12px; top: 12px;
+    font: 900 22px/1 var(--mono); color: var(--purple);
+  }
+  .quest b { display: block; font-size: 16px; color: var(--gold); }
+  .quest span { font-size: 14.5px; }
+  .game .out { margin: 14px 0 0; font-size: 15px; font-weight: 700; color: var(--cyan); }
+
+  footer { margin-top: 36px; text-align: center; font: 700 12px var(--mono); letter-spacing: .14em; color: var(--dim); }
+  footer::before { content: ""; display: block; width: 48px; height: 4px; margin: 0 auto 14px; background: var(--gold); box-shadow: 8px 0 0 var(--cyan), 16px 0 0 var(--purple), -8px 0 0 var(--purple), -16px 0 0 var(--cyan); }
+
+  @media (min-width: 860px) {
+    .wrap { padding: 36px 24px 44px; }
+    header { margin-bottom: 30px; }
+    .grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 36px; align-items: start; }
+    .card { padding: 16px 20px 20px; }
+    .quests { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .quest { padding: 52px 14px 14px; }
+    .quest::before { top: 12px; left: 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="kicker">// FLOW CHECK</p>
+    <h1>你現在在心流裡嗎？</h1>
+    <p class="sub">遊戲設計師都在用的心流通道</p>
+  </header>
+
+  <noscript><p>這個小工具需要 JavaScript 才能動。</p></noscript>
+
+  <main class="grid">
+    <div class="col">
+      <section class="px intro" aria-label="心流是什麼">
+        <ul>
+          <li><b>心流（Flow）</b>：專心到忘記時間、停不下來的狀態。</li>
+          <li>心理學家 <span class="en">Mihaly Csikszentmihalyi</span> 在《Flow》（1990）提出：挑戰剛好配得上你的技能，人最容易進入心流。</li>
+          <li>遊戲設計師拿它來排難度曲線，這也是不少遊戲讓人停不下來的原因。你手上的事，現在站在哪？</li>
+        </ul>
+      </section>
+
+      <section class="px ctrl" aria-label="調整你的狀態">
+        <div class="field">
+          <div class="sl-head">
+            <label for="challenge">這件事對你多難</label>
+            <span class="val"><output id="cOut" for="challenge">7</output><i> /10</i></span>
+          </div>
+          <input id="challenge" class="hard" type="range" min="0" max="10" step="1" value="7">
+          <div class="sl-ends"><span>0 很輕鬆</span><span>10 超級難</span></div>
+        </div>
+
+        <div class="field">
+          <div class="sl-head">
+            <label for="skill">你對這件事多熟</label>
+            <span class="val"><output id="sOut" for="skill">4</output><i> /10</i></span>
+          </div>
+          <input id="skill" type="range" min="0" max="10" step="1" value="4">
+          <div class="sl-ends"><span>0 完全新手</span><span>10 非常熟</span></div>
+        </div>
+
+        <div class="presets">
+          <span>快速試試</span>
+          <button type="button" class="chip" data-c="9" data-s="2">來不及了</button>
+          <button type="button" class="chip" data-c="5" data-s="5">剛剛好</button>
+          <button type="button" class="chip" data-c="2" data-s="9">好閒</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="px card" id="card" aria-label="你的狀態卡">
+        <div class="card-head"><span>PLAYER STATUS</span><b>FLOW CHECK</b></div>
+
+        <div class="task">
+          <label class="tag" for="task">我在做</label>
+          <input id="task" type="text" maxlength="12" autocomplete="off" placeholder="填一件事，例：寫報告">
+        </div>
+
+        <div class="chartbox"><canvas id="chart" role="img" aria-label="心流通道圖"></canvas></div>
+
+        <div class="verdict" aria-live="polite">
+          <div class="zone-row">
+            <h2 class="zone-name" id="zoneName">焦慮區</h2>
+            <span class="zone-en" id="zoneEn">ANXIETY</span>
+          </div>
+          <p id="verdict"></p>
+          <p id="note" hidden></p>
+        </div>
+
+        <div class="bars" aria-hidden="true">
+          <div class="bar"><span class="nm">挑戰</span><div class="seg hp" id="segC"></div><span class="num" id="numC">7</span></div>
+          <div class="bar"><span class="nm">技能</span><div class="seg mp" id="segS"></div><span class="num" id="numS">4</span></div>
+        </div>
+
+        <h2 class="tips-title" id="tipsTitle">下一步，3 招</h2>
+        <ol class="tips" id="tips" aria-labelledby="tipsTitle"></ol>
+
+        <p class="mark">SuperGalen 用 AI 做的小工具</p>
+      </section>
+      <p class="hint" style="margin-top:-12px">截圖這張狀態卡，丟給那個天天喊無聊、或天天喊焦慮的朋友。</p>
+    </div>
+  </main>
+
+  <section class="px game" aria-label="遊戲怎麼用這招">
+    <h2>遊戲怎麼用這招<small>LEVEL DESIGN</small></h2>
+    <p class="lead">好玩的遊戲，一直在幫你留在通道裡。</p>
+    <div class="quests">
+      <div class="quest"><b>新手教學</b><span>第一關幾乎不會輸，先讓你把技能補起來，不會一開場就被丟進焦慮區。</span></div>
+      <div class="quest"><b>難度漸進</b><span>你越玩越熟，關卡跟著變難。通道往右上走，你也跟著往右上走。</span></div>
+      <div class="quest"><b>動態難度調整</b><span>有些遊戲會偷偷看你的表現：連輸幾次就悄悄放水，打太順就多加敵人。</span></div>
+    </div>
+    <p class="out">日常版就是：太難就拆小，太閒就加難，自己當自己的關卡設計師。</p>
+  </section>
+
+  <footer>SuperGalen 用 AI 做的小工具</footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var cSl = $('challenge'), sSl = $('skill');
+  var canvas = $('chart'), ctx = canvas.getContext('2d');
+  var card = $('card');
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var ZONES = {
+    anxiety: {
+      name: '焦慮區', en: 'ANXIETY', color: '#f472b6',
+      verdict: '挑戰大過你的技能，腦袋一直在喊「來不及」。',
+      tips: [
+        { t: '拆小', d: '把大目標切成 15 分鐘做得完的小關卡，只看眼前這一關，其他先當不存在。' },
+        { t: '先做最簡單的一步', d: '從最沒壓力的動作開始：開檔案、列標題、寫第一行都算。先動起來，焦慮會小一半。' },
+        { t: '找範例', d: '找一個別人做好的成品，照著做一次。把「我不會」換成「我在照著學」。' }
+      ]
+    },
+    boredom: {
+      name: '無聊區', en: 'BOREDOM', color: '#22d3ee',
+      verdict: '技能大過挑戰，事情太簡單，心早就跑去別的地方了。',
+      tips: [
+        { t: '加時間限制', d: '設 25 分鐘計時，看能不能在時間內做完。有倒數，同樣的事就會變成一場小比賽。' },
+        { t: '加規則', d: '給自己一個限制：一次做對不修改、少用一個工具、不看提示。多用一點腦，就不會放空。' },
+        { t: '換更難的版本', d: '把目標拉高一階：更快、更漂亮、做到能教別人。讓這件事重新需要你認真。' }
+      ]
+    },
+    flow: {
+      name: '心流通道', en: 'FLOW', color: '#FFD700',
+      verdict: '挑戰和技能剛好咬合，你就在通道裡。',
+      tips: [
+        { t: '排除打擾', d: '手機螢幕朝下、關通知，想到的雜事寫在紙上，做完再處理。' },
+        { t: '別停', d: '卡住就先做下一步，別在這時候查資料、整理桌面、檢查進度。順著做下去。' },
+        { t: '留意難度在動', d: '你越做越熟，通道會往右上走。一旦覺得變輕鬆了，就把挑戰調高一點，才待得久。' }
+      ]
+    }
+  };
+
+  /* 三區模型：通道寬度 ±2（0–10 刻度上的簡化畫法） */
+  function zoneOf(c, s) {
+    var d = c - s;
+    if (d > 2) return 'anxiety';
+    if (d < -2) return 'boredom';
+    return 'flow';
+  }
+
+  function noteFor(c, s, z) {
+    var d = c - s;
+    if (z === 'anxiety' && d === 3) return '只差一格就回通道：把挑戰降一點就好。';
+    if (z === 'boredom' && d === -3) return '只差一格就回通道：把挑戰加一點就好。';
+    if (z === 'flow' && Math.abs(d) === 2) return '你在通道邊緣：再難一點會焦慮，再簡單一點會無聊。';
+    if (z === 'flow' && (c + s) / 2 < 4) return '你在通道裡，但兩邊都偏低，容易沒感覺。想更投入，一起往右上爬。';
+    return '';
+  }
+
+  /* ---------- 像素小人 ---------- */
+  var PAL = { H: '#a78bfa', h: '#7c3aed', S: '#fcd9b6', E: '#0f172a', M: '#7c2d12', L: '#475569' };
+  var MOUTH = {
+    flow:    ['.SMSSSMS.', '..SMMMS..'],
+    boredom: ['.SSMMMSS.', '..SSSSS..'],
+    anxiety: ['.SSMMMSS.', '..MSSSM..']
+  };
+  function sprite(z) {
+    var eyes = z === 'boredom' ? '.SEESEES.' : '.SESSSES.';
+    return [
+      '..HHHHH..', '.HHHHHHH.', 'hhhhhhhhh',
+      '.SSSSSSS.', eyes,
+      MOUTH[z][0], MOUTH[z][1],
+      '..BBBBB..', '.BBBBBBB.', 'SBBBBBBBS', '..BBBBB..',
+      '..LL.LL..', '..LL.LL..'
+    ];
+  }
+  var SPRITES = { flow: sprite('flow'), boredom: sprite('boredom'), anxiety: sprite('anxiety') };
+  for (var k in SPRITES) {
+    SPRITES[k].forEach(function (row) { if (row.length !== 9) throw new Error('sprite row length'); });
+  }
+
+  /* ---------- 狀態 ---------- */
+  var target = { c: +cSl.value, s: +sSl.value };
+  var cur = { c: target.c, s: target.s };
+  var W = 0, H = 0, dpr = 1;
+
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  /* ---------- 繪圖 ---------- */
+  function draw(t) {
+    if (!W) return;
+    var c = ctx;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, W, H);
+
+    var L = 44, R = 14, T = 16, B = 38;
+    var pw = W - L - R, ph = H - T - B;
+    var X = function (v) { return L + v / 10 * pw; };
+    var Y = function (v) { return T + (1 - v / 10) * ph; };
+    var active = zoneOf(target.c, target.s);
+    var live = zoneOf(cur.c, cur.s);
+    var fs = clamp(Math.round(W / 24), 12, 17);
+
+    /* 小人尺寸與位置（標籤避讓會用到） */
+    var px = X(cur.s), py = Y(cur.c);
+    var ps = clamp(Math.round(W / 85), 3, 6);
+    var sw = 9 * ps, sh = 13 * ps;
+    var cx = clamp(px, sw / 2 + 4, W - sw / 2 - 4);
+    var cy = clamp(py, sh / 2 + 4, H - sh / 2 - 4);
+    function nearHero(lx, ly, hw) {
+      return Math.abs(cx - lx) < sw / 2 + hw && Math.abs(cy - ly) < sh / 2 + fs * 1.4;
+    }
+
+    c.fillStyle = '#0b1226';
+    c.fillRect(0, 0, W, H);
+
+    function poly(pts, color, alpha) {
+      c.beginPath();
+      pts.forEach(function (p, i) { i ? c.lineTo(X(p[0]), Y(p[1])) : c.moveTo(X(p[0]), Y(p[1])); });
+      c.closePath();
+      c.globalAlpha = alpha; c.fillStyle = color; c.fill(); c.globalAlpha = 1;
+    }
+    poly([[0, 2], [8, 10], [0, 10]], ZONES.anxiety.color, active === 'anxiety' ? 0.30 : 0.12);
+    poly([[2, 0], [10, 0], [10, 8]], ZONES.boredom.color, active === 'boredom' ? 0.28 : 0.11);
+    poly([[0, 0], [0, 2], [8, 10], [10, 10], [10, 8], [2, 0]], ZONES.flow.color, active === 'flow' ? 0.26 : 0.12);
+
+    /* 格線 */
+    c.lineWidth = 1;
+    c.strokeStyle = 'rgba(148,163,184,.14)';
+    c.beginPath();
+    for (var i = 1; i < 10; i++) {
+      c.moveTo(Math.round(X(i)) + .5, T); c.lineTo(Math.round(X(i)) + .5, T + ph);
+      c.moveTo(L, Math.round(Y(i)) + .5); c.lineTo(L + pw, Math.round(Y(i)) + .5);
+    }
+    c.stroke();
+
+    /* 通道邊界 */
+    c.lineWidth = 2;
+    c.setLineDash([7, 5]);
+    c.strokeStyle = ZONES.anxiety.color;
+    c.beginPath(); c.moveTo(X(0), Y(2)); c.lineTo(X(8), Y(10)); c.stroke();
+    c.strokeStyle = ZONES.boredom.color;
+    c.beginPath(); c.moveTo(X(2), Y(0)); c.lineTo(X(10), Y(8)); c.stroke();
+    c.setLineDash([]);
+
+    /* 外框 */
+    c.lineWidth = 3;
+    c.strokeStyle = '#475569';
+    c.strokeRect(L, T, pw, ph);
+
+    /* 區域名 */
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    var fam = getComputedStyle(document.body).fontFamily;
+    function pick(cands, hw) {
+      for (var i = 0; i < cands.length; i++) {
+        if (!nearHero(X(cands[i][0]), Y(cands[i][1]), hw)) return { p: cands[i], ok: true };
+      }
+      return { p: cands[0], ok: false };
+    }
+    function zlabel(txt, en, cands, color, on) {
+      var r = pick(cands, fs * 2.2);
+      c.globalAlpha = r.ok ? (on ? 1 : 0.7) : 0.15;
+      c.fillStyle = color;
+      c.font = '800 ' + (fs + 1) + 'px ' + fam;
+      c.fillText(txt, X(r.p[0]), Y(r.p[1]) - fs * 0.45);
+      c.font = '700 ' + Math.max(9, fs - 5) + 'px ui-monospace, Consolas, monospace';
+      c.fillText(en, X(r.p[0]), Y(r.p[1]) + fs * 0.75);
+      c.globalAlpha = 1;
+    }
+    zlabel('焦慮', 'ANXIETY', [[2.1, 7.9], [1.1, 5.6], [4.4, 8.8]], ZONES.anxiety.color, active === 'anxiety');
+    zlabel('無聊', 'BOREDOM', [[7.9, 2.1], [5.6, 1.1], [8.8, 4.4]], ZONES.boredom.color, active === 'boredom');
+
+    var fr = pick([[7.8, 7.8], [2.5, 2.5]], fs * 3.4);
+    c.save();
+    c.translate(X(fr.p[0]), Y(fr.p[1]));
+    c.rotate(Math.atan2(Y(10) - Y(0), X(10) - X(0)));
+    c.globalAlpha = fr.ok ? (active === 'flow' ? 1 : 0.7) : 0.15;
+    c.fillStyle = ZONES.flow.color;
+    c.font = '800 ' + (fs + 1) + 'px ' + fam;
+    c.fillText('心流通道', 0, -fs * 0.45);
+    c.font = '700 ' + Math.max(9, fs - 5) + 'px ui-monospace, Consolas, monospace';
+    c.fillText('FLOW CHANNEL', 0, fs * 0.75);
+    c.restore();
+    c.globalAlpha = 1;
+
+    /* 軸標題 */
+    c.fillStyle = '#94a3b8';
+    c.font = '700 ' + Math.max(11, fs - 2) + 'px ' + getComputedStyle(document.body).fontFamily;
+    c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    c.fillText('技能（你多熟）  →', L + pw / 2, H - 5);
+    c.save();
+    c.translate(13, T + ph / 2); c.rotate(-Math.PI / 2);
+    c.textBaseline = 'middle';
+    c.fillText('挑戰（多難）  →', 0, 0);
+    c.restore();
+
+    /* 位置與導引線 */
+    c.setLineDash([3, 4]);
+    c.lineWidth = 2;
+    c.strokeStyle = 'rgba(255,215,0,.55)';
+    c.beginPath();
+    c.moveTo(L, Math.round(py) + .5); c.lineTo(px, Math.round(py) + .5);
+    c.moveTo(Math.round(px) + .5, T + ph); c.lineTo(Math.round(px) + .5, py);
+    c.stroke();
+    c.setLineDash([]);
+    c.fillStyle = '#FFD700';
+    c.font = '800 ' + Math.max(11, fs - 2) + 'px ui-monospace, Consolas, monospace';
+    c.textAlign = 'right'; c.textBaseline = 'middle';
+    c.fillText(String(Math.round(cur.c)), L - 7, py);
+    c.textAlign = 'center'; c.textBaseline = 'top';
+    c.fillText(String(Math.round(cur.s)), px, T + ph + 6);
+
+    /* 小人 */
+    var bob = 0, jx = 0;
+    if (!reduce) {
+      if (live === 'flow') bob = Math.round(Math.sin(t / 260) * ps * 0.8);
+      if (live === 'boredom') bob = Math.round(Math.sin(t / 700) * ps * 0.6);
+      if (live === 'anxiety') jx = (Math.floor(t / 70) % 2 ? 1 : -1) * Math.round(ps * 0.6);
+    }
+    var zc = ZONES[live].color;
+
+    /* 光暈 */
+    var rad = ps * (live === 'flow' ? 11 : 8);
+    var g = c.createRadialGradient(cx, cy, 0, cx, cy, rad);
+    g.addColorStop(0, zc + '66'); g.addColorStop(1, zc + '00');
+    c.fillStyle = g; c.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
+
+    /* 本體 */
+    var rows = SPRITES[live];
+    var ox = Math.round(cx - sw / 2 + jx), oy = Math.round(cy - sh / 2 + bob);
+    c.fillStyle = 'rgba(0,0,0,.35)';
+    c.fillRect(ox + ps * 2, oy + sh + ps * 0.4, ps * 5, Math.max(2, ps * 0.6));
+    for (var r = 0; r < rows.length; r++) {
+      for (var q = 0; q < 9; q++) {
+        var ch = rows[r][q];
+        if (ch === '.') continue;
+        c.fillStyle = ch === 'B' ? zc : PAL[ch];
+        c.fillRect(ox + q * ps, oy + r * ps, ps, ps);
+      }
+    }
+
+    /* 效果 */
+    var u = Math.max(2, Math.round(ps * 0.7));
+    if (live === 'anxiety' && !reduce) {
+      c.fillStyle = '#7dd3fc';
+      for (var d = 0; d < 2; d++) {
+        var ph2 = ((t / 160) + d * 2.5) % 5;
+        c.fillRect(ox + (d ? 9 : -1) * ps, oy + ps * (1 + ph2 * 1.2), u, u * 2);
+      }
+    }
+    if (live === 'boredom' && !reduce) {
+      var dir = cx > W * 0.6 ? -1 : 1;
+      c.fillStyle = '#e2e8f0'; c.textAlign = dir > 0 ? 'left' : 'right'; c.textBaseline = 'middle';
+      for (var z = 0; z < 3; z++) {
+        var pz = ((t / 1400) + z / 3) % 1;
+        c.globalAlpha = 1 - pz;
+        c.font = '900 ' + Math.round(ps * (3 + pz * 2)) + 'px ui-monospace, Consolas, monospace';
+        c.fillText('z', ox + (dir > 0 ? ps * 8 : ps) + dir * pz * ps * 5, oy - ps * 1 - pz * ps * 9);
+      }
+      c.globalAlpha = 1;
+    }
+    if (live === 'flow') {
+      for (var sp = 0; sp < 4; sp++) {
+        var ang = (reduce ? 0 : t / 700) + sp * Math.PI / 2 + 0.4;
+        var rr = ps * (8.5 + (reduce ? 0 : Math.sin(t / 300 + sp) * 1));
+        var sx = Math.round(cx + Math.cos(ang) * rr), sy = Math.round(cy + Math.sin(ang) * rr * 0.9);
+        c.fillStyle = sp % 2 ? '#ffffff' : '#FFD700';
+        c.fillRect(sx - u / 2, sy - u / 2, u, u);
+        c.fillRect(sx - u * 1.5, sy - u / 2, u, u);
+        c.fillRect(sx + u / 2, sy - u / 2, u, u);
+        c.fillRect(sx - u / 2, sy - u * 1.5, u, u);
+        c.fillRect(sx - u / 2, sy + u / 2, u, u);
+      }
+    }
+  }
+
+  function loop(t) {
+    var dc = target.c - cur.c, ds = target.s - cur.s;
+    if (Math.abs(dc) < 0.004) cur.c = target.c; else cur.c += dc * 0.16;
+    if (Math.abs(ds) < 0.004) cur.s = target.s; else cur.s += ds * 0.16;
+    draw(t);
+    requestAnimationFrame(loop);
+  }
+
+  function resize() {
+    var box = canvas.parentElement;
+    var w = Math.floor(box.clientWidth);
+    if (w < 100) return;
+    var h = Math.round(Math.min(w * 0.92, 440));
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    canvas.style.height = h + 'px';
+    W = w; H = h;
+    draw(performance.now());
+  }
+
+  /* ---------- DOM 更新 ---------- */
+  var segC = $('segC'), segS = $('segS'), lastZone = '';
+  [segC, segS].forEach(function (el) {
+    for (var i = 0; i < 10; i++) el.appendChild(document.createElement('i'));
+  });
+  function fillSeg(el, v) {
+    for (var i = 0; i < 10; i++) el.children[i].className = i < v ? 'on' : '';
+  }
+
+  function render() {
+    var c = +cSl.value, s = +sSl.value;
+    target.c = c; target.s = s;
+    var z = zoneOf(c, s), Z = ZONES[z];
+
+    card.style.setProperty('--zone', Z.color);
+    $('zoneName').textContent = Z.name;
+    $('zoneEn').textContent = Z.en;
+    $('verdict').textContent = Z.verdict;
+    var note = noteFor(c, s, z);
+    $('note').textContent = note; $('note').hidden = !note;
+
+    if (z !== lastZone) {
+      var ol = $('tips'); ol.textContent = '';
+      Z.tips.forEach(function (tip) {
+        var li = document.createElement('li');
+        var b = document.createElement('b'); b.textContent = tip.t;
+        var sp = document.createElement('span'); sp.textContent = tip.d;
+        li.appendChild(b); li.appendChild(sp); ol.appendChild(li);
+      });
+      lastZone = z;
+    }
+
+    fillSeg(segC, c); fillSeg(segS, s);
+    $('numC').textContent = c; $('numS').textContent = s;
+    $('cOut').textContent = c; $('sOut').textContent = s;
+    cSl.style.setProperty('--p', c * 10 + '%');
+    sSl.style.setProperty('--p', s * 10 + '%');
+    canvas.setAttribute('aria-label', '心流通道圖：挑戰 ' + c + '，技能 ' + s + '，位於' + Z.name);
+
+    if (reduce) { cur.c = c; cur.s = s; draw(0); }
+  }
+
+  cSl.addEventListener('input', render);
+  sSl.addEventListener('input', render);
+  document.querySelectorAll('.chip').forEach(function (b) {
+    b.addEventListener('click', function () {
+      cSl.value = b.getAttribute('data-c');
+      sSl.value = b.getAttribute('data-s');
+      render();
+    });
+  });
+
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas.parentElement);
+  else window.addEventListener('resize', resize);
+
+  render(); resize();
+  if (!reduce) requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
